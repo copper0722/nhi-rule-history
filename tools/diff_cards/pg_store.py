@@ -56,7 +56,9 @@ from .sources_nhi import (
     read_table,
 )
 
-GENERATOR_VERSION = "nhi-rule-history/diff-cards-pg/1.0.0"
+# 1.1.0: a product list nested in a clause cell is read as paragraphs of that cell (sources_nhi.list_rows);
+# the comparison of a notice that holds one is a new row, every other notice stores the same blocks as 1.0.0.
+GENERATOR_VERSION = "nhi-rule-history/diff-cards-pg/1.1.0"
 RECEIPT_SCHEMA = "nhi-rule-history/diff-card-load-receipt/v1"
 STORE_SCHEMA = "nhi_rule_history_diff_card"
 DSN_ENV = "NHI_RULE_HISTORY_DSN"

@@ -155,7 +155,7 @@ diff_card_store:
   derivation: presentation_data
   access: security_invoker_view_owner_only_no_grant_to_public
   generator: tools/diff_cards/pg_store.py
-  generator_version: nhi-rule-history/diff-cards-pg/1.0.0
+  generator_version: nhi-rule-history/diff-cards-pg/1.1.0
   migration:
     forward: pg/migrations/2026-10-19_nhi_rule_history_diff_card_v29.sql
     rollback: pg/migrations/2026-10-19_nhi_rule_history_diff_card_v29.rollback.sql

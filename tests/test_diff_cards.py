@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from tests.test_announced_notice import ALHEMO, _comparison, _odt
+from tests.test_announced_notice import ALHEMO, _cell, _comparison, _document, _odt
 from tools.diff_cards import sources_rule
 from tools.diff_cards.build import (
     main,
@@ -27,9 +27,11 @@ from tools.diff_cards.core import (
 from tools.diff_cards.html import Doc, hunk_html
 from tools.diff_cards.sources_law import parse_markup
 from tools.diff_cards.sources_nhi import (
+    LIST_LABEL,
     build_blocks,
     card_view,
     general_principle_row,
+    list_rows,
     none_cell,
     planned_blocks,
     read_table,
@@ -684,3 +686,227 @@ def test_read_table_takes_the_proposed_revised_header_and_keeps_the_kind():
             read_table(_odt(_comparison(rows, header=header)))
     with pytest.raises(ValueError, match="table 0 is not a 給付規定 comparison"):
         read_table(_odt(_comparison(rows, header=("建議修訂後附表規定", "原附表規定"))))
+
+
+# --- product lists nested in a clause cell (the 「下表所列項目」 table of 2.6.1 and 2.6.3, card #3686) -----------
+
+LIST_HEADER = ("成分名稱", "健保代碼", "藥品名稱")
+CODE_NAME = ("健保代碼", "藥品名稱")
+NEW_OWN = ["9.9.測試降血脂表（86/1/1、115/9/1、115/12/1）", "但下表所列項目不適用。(115/9/1、115/12/1)"]
+OLD_OWN = ["9.9.測試降血脂表（86/1/1、115/9/1）", "但下表所列項目不適用。(115/9/1)"]
+PRODUCTS = [  # (ingredient, code, name) of the original list
+    ("simvastatin", "AC00000001", "Alfa film coating tablets 20mg"),
+    ("simvastatin", "AC00000002", 'Beta F.C. tablets 20mg "STANDARD"'),
+    ("simvastatin", "AC00000003", "Gamma film-coated tablets 40mg"),
+    ("simvastatin", "AC00000004", "Delta F.C. tablets 20mg"),  # not in the new list
+    ("simvastatin", "AC00000005", 'Epsilon F.C. tablets 20 mg "Weidar"'),
+    ("simvastatin", "AC00000006", "Zeta F.C. tablets 10mg"),
+    ("simvastatin", "AC00000007", "Eta F.C. tablets 40mg"),
+    ("lovastatin", "AC00000008", "Theta tablets 20mg (lovastatin)"),  # not in the new list
+    ("lovastatin", "AC00000009", 'Iota tablets 20mg "Standard" (lovastatin)'),
+    ("lovastatin", "AC00000010", "Kappa tablets 10mg"),
+    ("lovastatin", "AC00000011", "Lambda tablets 40mg"),
+    ("pravastatin", "AC00000012", "Mu protect 40mg tablets"),
+    ("pravastatin", "AC00000013", "Nu film-coatedtablets 80mg"),
+    ("pravastatin", "AC00000014", "Xi XL tablets 80mg"),  # not in the new list
+    ("pravastatin", "AC00000015", "Omicron tablets 10mg"),
+]
+GONE = {"AC00000004", "AC00000008", "AC00000014"}
+SPACING = {  # the same products in the new notice: only the spacing of the name differs
+    "AC00000002": 'Beta F.C. tablets 20mg"STANDARD"',
+    "AC00000005": 'Epsilon F.C. tablets 20 mg"Weidar"',
+    "AC00000009": 'Iota tablets 20mg"Standard"(lovastatin)',
+    "AC00000013": "Nufilm-coatedtablets 80mg",
+}
+
+
+def printed(products):
+    """Rows as the table prints them: the ingredient on the first row of its group, a merged empty cell under it."""
+
+    rows, last = [], None
+    for ingredient, code, name in products:
+        rows.append((None if ingredient == last else ingredient, code, name))
+        last = ingredient
+    return rows
+
+
+OLD_LIST = printed(PRODUCTS)
+NEW_LIST = printed([(i, c, SPACING.get(c, n)) for i, c, n in PRODUCTS if c not in GONE])
+
+
+def list_table(header, rows) -> str:
+    """A product list nested in a clause cell: header row, then one row per tuple of cell texts."""
+
+    def cell(text):
+        return "<table:covered-table-cell><text:p/></table:covered-table-cell>" if text is None else _cell(text)
+
+    return ("<table:table><table:table-row>" + "".join(_cell(h) for h in header) + "</table:table-row>"
+            + "".join("<table:table-row>" + "".join(cell(t) for t in row) + "</table:table-row>" for row in rows)
+            + "</table:table>")
+
+
+def clause_cell(paragraphs, *nested, after=(), lead=()) -> str:
+    """A comparison cell: the ``lead`` tables, the paragraphs, the ``nested`` tables, the ``after`` paragraphs and
+    the empty paragraph a cell ends with."""
+
+    def text(items):
+        return "".join(f"<text:p>{item}</text:p>" for item in items)
+
+    return ("<table:table-cell>" + "".join(lead) + text(paragraphs) + "".join(nested) + text(after)
+            + "<text:p/></table:table-cell>")
+
+
+def comparison_odt(*rows, header=("修訂後給付規定", "原給付規定")) -> bytes:
+    """An ODT with one comparison table whose rows are (new cell, old cell) pairs of cell XML."""
+
+    return _odt(_document(
+        "<text:p>「藥品給付規定」修訂對照表</text:p><text:p>（自115年12月1日生效）</text:p>"
+        "<table:table><table:table-header-rows><table:table-row>" + _cell(header[0]) + _cell(header[1])
+        + "</table:table-row></table:table-header-rows>"
+        + "".join("<table:table-row>" + new + old + "</table:table-row>" for new, old in rows) + "</table:table>"))
+
+
+def statin_notice() -> bytes:
+    return comparison_odt((clause_cell(NEW_OWN, list_table(LIST_HEADER, NEW_LIST)),
+                           clause_cell(OLD_OWN, list_table(LIST_HEADER, OLD_LIST))))
+
+
+def listed(ingredient, code, name) -> str:
+    return " ".join(part for part in (LIST_LABEL, ingredient, code, name) if part)
+
+
+def test_a_nested_product_list_is_compared_as_rows_of_the_clause_cell():
+    table = read_table(statin_notice())
+    assert table["extra_tables"] == []  # both lists are compared: nothing is left as 「未逐字比對」
+    (clause,) = table["clauses"]
+    # the cell's own paragraphs keep their numbers; one paragraph per product follows, the ingredient carried down
+    assert clause["new"][:2] == NEW_OWN and clause["old"][:2] == OLD_OWN
+    assert clause["new"][2:4] == [f"{LIST_LABEL} simvastatin AC00000001 Alfa film coating tablets 20mg",
+                                  f'{LIST_LABEL} simvastatin AC00000002 Beta F.C. tablets 20mg"STANDARD"']
+    assert (len(clause["new"]), len(clause["old"])) == (2 + 12, 2 + 15)
+    assert clause["old"][-1] == f"{LIST_LABEL} pravastatin AC00000015 Omicron tablets 10mg"
+    (block,) = build_blocks(table, {})
+    # two edited paragraphs (the date suffix) and exactly the three products the new list lacks
+    assert (block.adds, block.dels, block.hunk_old, block.hunk_new) == (2, 5, "第1～17段", "第1～14段")
+    removed = [r.text for r in block.rows if r.kind == "del" and r.text.startswith(LIST_LABEL)]
+    assert removed == [listed("simvastatin", "AC00000004", "Delta F.C. tablets 20mg"),
+                       listed("lovastatin", "AC00000008", "Theta tablets 20mg (lovastatin)"),
+                       listed("pravastatin", "AC00000014", "Xi XL tablets 80mg")]
+    assert [r.kind for r in block.rows if r.text.startswith(LIST_LABEL)].count("add") == 0
+    # four names differ in spacing only: they are unchanged rows, not -/+ pairs
+    assert whitespace_only_changes(table) == 4
+    spaced = {code for code in SPACING if any(code in r.text for r in block.rows if r.kind in ("del", "add"))}
+    assert spaced == set()
+    # the date-only change of the clause still shows, on both edited paragraphs
+    marked = [r.text[a:b] for r in block.rows if r.kind == "add" for a, b in r.spans]
+    assert marked == ["、115/12/1", "、115/12/1"]
+    # unchanged rows fold on the card (a run of five keeps its two ends)
+    view = card_view(block.rows)
+    assert [r.text for r in view if r.kind == "fold"] == ["未修訂 3 段"]
+    assert [r.kind for r in view].count("del") == 5
+
+
+def test_a_two_column_list_has_no_ingredient_and_follows_the_cells_own_paragraphs():
+    rows = [("AC00000001", "Alfa tablets"), ("AC00000002", "Beta tablets")]
+    own = ["9.9.測試", "1.(略)", "2.但下表所列項目，需另行申請。"]
+    # the table sits between the paragraphs; its rows still come after the last one, so the numbers do not move
+    new = clause_cell(own, list_table(CODE_NAME, rows), after=["3.本品不得併用。"])
+    old = clause_cell(own, after=["3.本品不得併用。"])
+    table = read_table(comparison_odt((new, old)))
+    (clause,) = table["clauses"]
+    assert clause["new"] == [*own, "3.本品不得併用。", listed("", "AC00000001", "Alfa tablets"),
+                             listed("", "AC00000002", "Beta tablets")]
+    assert clause["old"] == [*own, "3.本品不得併用。"] and table["extra_tables"] == []
+    (block,) = build_blocks(table, {})  # the list is new in the original column: every row is added
+    assert (block.adds, block.dels) == (2, 0)
+    # and a list that only the original column has is deleted row by row
+    (block,) = build_blocks(read_table(comparison_odt((old, new))), {})
+    assert (block.adds, block.dels) == (0, 2)
+
+
+def test_a_list_belongs_to_the_cell_that_holds_it_even_when_it_opens_that_cell():
+    # in document order the list follows the revised cell's text; it is the original cell's
+    new = clause_cell(["9.9.測試", "限用於甲"])
+    old = clause_cell(["9.9.測試", "限用於乙"], lead=[list_table(CODE_NAME, [("AC00000001", "Alfa tablets")])])
+    table = read_table(comparison_odt((new, old)))
+    (clause,) = table["clauses"]
+    assert clause["new"] == ["9.9.測試", "限用於甲"]
+    assert clause["old"] == ["9.9.測試", "限用於乙", listed("", "AC00000001", "Alfa tablets")]
+    assert table["extra_tables"] == []
+
+
+@pytest.mark.parametrize("nested", [
+    list_table(("給付範圍", "事審代碼"), [("甲", "乙")]),  # another kind of table
+    list_table(("藥品代碼", "藥品名稱"), [("AC00000001", "Alfa tablets")]),  # a header this does not read
+    list_table(CODE_NAME, [("AC00000001", "Alfa tablets", "extra cell")]),  # a cell outside the header's columns
+    list_table(("健保代碼", "藥品名稱", "備註"), [("AC00000001", "Alfa tablets", "x")]),  # a column this does not read
+])
+def test_every_other_nested_table_stays_an_extra_table(nested):
+    table = read_table(comparison_odt((clause_cell(NEW_OWN, nested), clause_cell(OLD_OWN))))
+    assert table["extra_tables"] == [1]
+    assert table["clauses"] == [{"new": NEW_OWN, "old": OLD_OWN}]
+
+
+def test_a_list_is_folded_only_into_a_cell_with_text_of_its_own_and_only_the_list_is():
+    other = list_table(("給付範圍", "事審代碼"), [("甲", "乙")])
+    mixed = clause_cell(NEW_OWN, other, list_table(CODE_NAME, [("AC00000001", "Alfa tablets")]))
+    table = read_table(comparison_odt((mixed, clause_cell(OLD_OWN))))
+    assert table["extra_tables"] == [1]  # the other table is the first nested one, the list the second
+    assert table["clauses"][0]["new"] == [*NEW_OWN, listed("", "AC00000001", "Alfa tablets")]
+    # a cell that is nothing but the list has no paragraph to hold it: the list stays an extra table
+    bare = "<table:table-cell>" + list_table(CODE_NAME, [("AC00000001", "Alfa tablets")]) + "</table:table-cell>"
+    table = read_table(comparison_odt((bare, clause_cell(OLD_OWN))))
+    assert table["extra_tables"] == [1] and table["clauses"] == [{"new": [], "old": OLD_OWN}]
+
+
+def test_a_list_nested_in_a_further_comparison_table_is_folded_into_its_row():
+    header = _cell("修訂後給付規定") + _cell("原給付規定")
+
+    def comparison(new, old):
+        return ("<table:table><table:table-header-rows><table:table-row>" + header
+                + "</table:table-row></table:table-header-rows><table:table-row>" + new + old
+                + "</table:table-row></table:table>")
+
+    body = ("<text:p>「藥品給付規定」修訂對照表</text:p><text:p>（自115年12月1日生效）</text:p>"
+            + comparison(clause_cell(["2.6.1.甲：(115/12/1)"]), clause_cell(["2.6.1.甲："]))
+            + comparison(clause_cell(["2.6.2.乙：(115/12/1)"], list_table(CODE_NAME, [("AC00000001", "Alfa tablets")])),
+                         clause_cell(["2.6.2.乙："], list_table(CODE_NAME, [("AC00000001", "Alfa tablets"),
+                                                                           ("AC00000002", "Beta tablets")]))))
+    table = read_table(_odt(_document(body)))
+    assert table["extra_tables"] == []
+    ((row,),) = [e["rows"] for e in table["extra_comparisons"]]
+    assert row["new"] == ["2.6.2.乙：(115/12/1)", listed("", "AC00000001", "Alfa tablets")]
+    assert row["old"] == ["2.6.2.乙：", listed("", "AC00000001", "Alfa tablets"), listed("", "AC00000002", "Beta tablets")]
+    assert table["clauses"] == [{"new": ["2.6.1.甲：(115/12/1)"], "old": ["2.6.1.甲："]}]
+
+
+def test_when_the_overlay_cannot_read_the_file_the_lists_stay_extra_tables(monkeypatch):
+    from nhi_rule_history import announced_notice
+
+    def refuse(payload, *, artifact_sha256=None):
+        raise announced_notice.AnnouncedNoticeError("refused")
+
+    monkeypatch.setattr(announced_notice, "read_odt_document", refuse)
+    table = read_table(statin_notice())  # no owner can be named, so nothing is folded and nothing is guessed
+    assert table["extra_tables"] == [1, 2]
+    assert table["clauses"] == [{"new": NEW_OWN, "old": OLD_OWN}]
+
+
+def test_list_rows_reads_the_two_shapes_carries_the_ingredient_and_collapses_white_space():
+    grid = {(0, 0): ["成分 名稱"], (0, 1): ["健保代碼"], (0, 2): ["藥品名稱"],
+            (1, 0): ["simvastatin"], (1, 1): ["AC1"], (1, 2): ["Alfa  tablets\t20mg"],
+            (2, 1): ["AC2"], (2, 2): ["Beta", "tablets\u3000\u00a040mg"],  # two paragraphs, odd spaces: one line
+            (3, 0): ["lovastatin"],  # a row with an ingredient only makes no paragraph but sets the ingredient
+            (4, 1): ["AC3"], (4, 2): ["Gamma"],
+            (5, 1): [], (5, 2): []}  # an empty row makes none
+    assert list_rows(grid) == [listed("simvastatin", "AC1", "Alfa tablets 20mg"),
+                               listed("simvastatin", "AC2", "Beta tablets 40mg"),
+                               listed("lovastatin", "AC3", "Gamma")]
+    assert list_rows({(0, 0): ["健保代碼"], (0, 1): ["藥品名稱"], (1, 0): ["AC1"], (1, 1): ["Alfa"]}) == [
+        listed("", "AC1", "Alfa")]
+    assert list_rows({(0, 0): ["健保代碼"], (0, 1): ["藥品名稱"]}) == []  # a list without products is still a list
+    # not a list: another header, a header that skips a column, a body cell beyond the header, no header row
+    assert list_rows({(0, 0): ["代碼"], (0, 1): ["名稱"], (1, 0): ["AC1"], (1, 1): ["Alfa"]}) is None
+    assert list_rows({(0, 0): ["健保代碼"], (0, 2): ["藥品名稱"], (1, 0): ["AC1"]}) is None
+    assert list_rows({(0, 0): ["健保代碼"], (0, 1): ["藥品名稱"], (1, 2): ["x"]}) is None
+    assert list_rows({(1, 0): ["AC1"], (1, 1): ["Alfa"]}) is None

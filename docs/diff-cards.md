@@ -36,6 +36,15 @@ python -m tools.diff_cards.build render PUB
 - 圖卡頁：未修訂段落摺疊、長段只保留段首與改動附近文字（`⋯`），依實測高度分頁；
   全文在 `index.html`。
 - 對照表以外的附表（多欄表格）不做 diff，於圖卡註明。
+- 條文格內嵌的藥品清單表（「但下表所列項目…」那張表，欄位為「成分名稱｜健保代碼｜藥品名稱」或「健保代碼｜藥品名稱」）
+  併入該格的段落一起比對：每個品項一段，格式為 `表列品項 成分名稱 健保代碼 藥品名稱`（沒有成分欄的表省略成分；成分只印在
+  每組第一列，其後各列沿用上一個成分），欄內空白合併為一個空格，其他字不改。這些段落接在該格原有段落之後，不論表格
+  坐落在格內哪裡，所以原有段落的序號不動。表格屬於哪一格，取公告層對該表段落的獨立走訪結果
+  （`announced_notice.read_odt_document` 的 top-level cell）：文件順序分不出「上一格的結尾」與「下一格的開頭」。
+  比對照舊（NFKC、忽略空白），兩份公告只差在品名空白的列不標示；少了的品項是 `-` 列，多了的是 `+` 列，未修訂的列照常摺疊。
+  其他內嵌表格（欄位不是這兩種、表格有欄位外的儲存格、所在格沒有自己的文字，或公告層讀不了該檔）不讀，仍計入 `extra_tables`，
+  圖卡註明未逐字比對。
+  新增清單（原欄沒有清單表）的每一列都是 `+` 列，長清單會分成多張卡。
 
 ## 法律（條/項/款）
 
@@ -110,9 +119,9 @@ git diff 樣式卡片。公告層（`nhi_rule_history_announced`）只存修訂�
 | 欄位 | 型別 | 意義 |
 |---|---|---|
 | `source_artifact_sha256` | text | ODT 位元組的 SHA-256（小寫 64 位十六進位） |
-| `generator_version` | text | 產生器版本，現為 `nhi-rule-history/diff-cards-pg/1.0.0` |
+| `generator_version` | text | 產生器版本，現為 `nhi-rule-history/diff-cards-pg/1.1.0`，見「內嵌藥品清單表」 |
 | `comparison_sha256` | text | 該比較全部區塊的雜湊，見下 |
-| `extra_table_count` | integer | ODT 內未比較的多欄表格數 |
+| `extra_table_count` | integer | ODT 內未比較的多欄表格數（併入條文比對的內嵌藥品清單表不計） |
 | `block_order` | integer | 從 0 起的顯示順序 |
 | `block_kind` | text | `clause`（以條號標題開頭的一列：第一張表，或之後的給付規定表）或 `attachment`（之後對照表的其他列，多半是修訂後附表） |
 | `clause_id` | text | 條號（如 `9.5`），通則的點為專案編碼（如 `0.4`），附表區塊為附表簡稱（如 `附表十八之五`；沒有標題的表為 `附表（表N）`） |
@@ -121,7 +130,7 @@ git diff 樣式卡片。公告層（`nhi_rule_history_announced`）只存修訂�
 | `badge` | text | `修訂`；原欄為「無」的新條文是 `新增` |
 | `hunk_old`、`hunk_new` | text | 段落範圍，如 `第1～13段`；新條文的舊側是 `（無）` |
 | `adds`、`dels` | integer | 新增列數、刪除列數 |
-| `old_paragraphs`、`new_paragraphs` | jsonb | 來源段落（逐字）的字串陣列；新條文的 `old_paragraphs` 為空陣列 |
+| `old_paragraphs`、`new_paragraphs` | jsonb | 來源段落（逐字）的字串陣列，內嵌藥品清單表的列接在最後（以 `表列品項` 開頭，見「內嵌藥品清單表」）；新條文的 `old_paragraphs` 為空陣列 |
 | `rows` | jsonb | diff 列陣列，見下 |
 
 列物件：`{"kind": "ctx"|"del"|"add", "old_no": "3"|"", "new_no": "4"|"", "pair": -1|n,
@@ -170,6 +179,23 @@ git diff 樣式卡片。公告層（`nhi_rule_history_announced`）只存修訂�
 5. 公告 patch 文字與區塊段落逐位元組不同（公告層把 ODT 自動編號印成 `1.` 加 Tab，並把巢狀條文拆開），
    比對文字時兩邊都用 `tools.diff_cards.core.key`；patch 文字依空白行切開後，等於區塊 `new_paragraphs`
    的連續一段。
+
+### 內嵌藥品清單表（`1.1.0`，card #3686）
+
+條文格內嵌的藥品清單表（2.6.1、2.6.3 的「下表所列項目」）在 `1.0.0` 只計入 `extra_table_count`，卡片上看不到
+清單的增刪，只看得到條文的日期尾綴。`1.1.0` 起 `sources_nhi.read_table` 把這種表併入所在格的段落（規則見上節
+「健保藥品給付規定」），所以 `old_paragraphs`、`new_paragraphs`、`rows`、`adds`、`dels`、`hunk_*` 都含清單列，
+`extra_table_count` 不再計入這些表。
+
+- 清單列以 `表列品項` 開頭：它不會被讀成條號標題，所以不增加 `clause_codes`；卡片封面、查詢頁與說明文字在區塊含清單列時
+  各加一句固定說明（`pg_render.LIST_FOOT`），沒有清單列的公告不變。
+- 清單列接在該格原有段落之後。公告層（overlay）把清單所在的條文以 `nested_table` 保留（只列待生效、不提供條文），
+  所以沒有 patch 文字要與之對應；同一格內其他條文的 patch 文字仍是 `new_paragraphs` 中的連續一段（規則 5）。
+- 版本：`GENERATOR_VERSION` 升為 `nhi-rule-history/diff-cards-pg/1.1.0`。表唯讀（write-once），所以含清單表的公告
+  以新版本存成新的一份，`1.0.0` 的一份保留；view 只回最新一份。`load-pg` 會為每份已登錄的來源檔存一份 `1.1.0`，
+  沒有清單表的公告區塊與 `1.0.0` 逐位元組相同，只有含清單表的公告內容改變。
+- 非 PostgreSQL 的 `snapshot` 與 `render` 線共用 `read_table`：成品的 `source/clauses.json` 是存好的快照，`render` 讀快照，
+  所以已收錄成品的重繪結果不變（升版前後各重繪一次，逐位元組比對）；之後重新 `snapshot` 含清單表的公告，快照才會帶清單列。
 
 ### 載入：`load-pg`
 

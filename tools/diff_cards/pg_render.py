@@ -53,7 +53,7 @@ from .pg_store import (
     resolve_dsn,
     row_object,
 )
-from .sources_nhi import GENERAL_PRINCIPLE_PATH, clause_rows, none_cell
+from .sources_nhi import GENERAL_PRINCIPLE_PATH, LIST_LABEL, clause_rows, none_cell
 
 SERIES = "健保藥品給付規定"
 LEGEND_OLD = "原給付規定"
@@ -62,6 +62,7 @@ NUMBER_NOTE = "⋯ 省略未改動　數字為段落序"
 DISCLAIMER = "以健保署公告為準；摘要為編者整理，非給付或醫療建議"
 HEADING_ONLY_NOTE = "官方對照表「原給付規定」欄僅列標題；綠色段落為修訂後欄全文，未必都是新增文字"
 ROW_FOOT = "行數以對照表段落計，修改一段記為 -1 +1；「(略)」為公告省略的未修訂部分。"
+LIST_FOOT = f"「{LIST_LABEL}」為條文所附藥品清單表的一列，逐列比對，每列計一行。"
 SHA_PREFIX = 12
 SITE_SCHEMA = "nhi-rule-history/diff-card-site-set/v1"
 SITE_PDF = "notice.pdf"
@@ -204,6 +205,13 @@ def extra_tables_note(count: int) -> str:
     return f"本公告另有 {count} 個表格未逐字比對，見公告原文"
 
 
+def has_list_rows(stored_blocks: Sequence[Mapping[str, Any]]) -> bool:
+    """Some stored block holds a row of a product list the notice nests in a clause (``sources_nhi.list_rows``)."""
+
+    return any(str(paragraph).startswith(LIST_LABEL)
+               for stored in stored_blocks for paragraph in (*stored["old_paragraphs"], *stored["new_paragraphs"]))
+
+
 # ---------------------------------------------------------------------------
 # Pure part: stored blocks -> card documents
 
@@ -302,7 +310,8 @@ def card_set(notice: Mapping[str, Any], comparison: Mapping[str, Any]) -> CardSe
         "hash_note": "修訂對照表 ODT sha256 前 12 碼",
         "total_prefix": f"<b>{len(blocks)}</b> 項異動（新增 {n_new}、修訂 {n_mod}）",
     }
-    foot = [ROW_FOOT, source]
+    listed = has_list_rows(stored_blocks)
+    foot = [ROW_FOOT, *([LIST_FOOT] if listed else []), source]
     if extra:
         foot.append(extra_tables_note(extra))
     foot.append(DISCLAIMER)
@@ -311,15 +320,16 @@ def card_set(notice: Mapping[str, Any], comparison: Mapping[str, Any]) -> CardSe
         "subtitle": f"{' '.join(notice['title'].split())}｜{roc_published} 公告｜官方修訂對照表逐段比對。"
                     "點灰色段落可展開全文。",
         "foot": ["紅底為原給付規定刪改文字，綠底為修訂後新增文字；空白與自動編號差異不標示。",
+                 *([LIST_FOOT] if listed else []),
                  f"來源：健保署 {ref} 修訂對照表（{roc_published} 公告），ODT sha256 {prefix}",
                  DISCLAIMER],
     }
-    return CardSet(docs, cover, stats, foot, index_meta, toc, caption_of(notice, stored_blocks, blocks, extra), blocks,
-                   locators)
+    return CardSet(docs, cover, stats, foot, index_meta, toc,
+                   caption_of(notice, stored_blocks, blocks, extra, listed), blocks, locators)
 
 
 def caption_of(notice: Mapping[str, Any], stored_blocks: Sequence[Mapping[str, Any]], blocks: Sequence[Block],
-               extra: int) -> str:
+               extra: int, listed: bool = False) -> str:
     """The share caption: deterministic zh-TW text from the record, third person, no model."""
 
     published, effective = iso_to_roc(iso(notice["published_on"])), iso_to_roc(iso(notice["effective_on"]))
@@ -335,6 +345,7 @@ def caption_of(notice: Mapping[str, Any], stored_blocks: Sequence[Mapping[str, A
     if extra:
         lines.append(extra_tables_note(extra) + "。")
     lines += ["", "圖卡依官方修訂對照表逐段比對：紅色為原給付規定，綠色為修訂後給付規定。",
+              *([LIST_FOOT] if listed else []),
               f"官方公告：{notice['official_url']}", "以健保署公告為準。"]
     return "\n".join(lines) + "\n"
 

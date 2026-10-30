@@ -9,11 +9,12 @@ from datetime import date
 import pytest
 
 from tests.test_announced_notice import ALHEMO
-from tests.test_diff_cards import alhemo_table
+from tests.test_diff_cards import alhemo_table, statin_notice
 from tools.diff_cards import html as card_html
 from tools.diff_cards import pg_render
 from tools.diff_cards.build import main
 from tools.diff_cards.pg_store import BLOCK_COLUMNS, CardError, comparison_from_table, comparison_sha256
+from tools.diff_cards.sources_nhi import read_table
 
 SHA = ALHEMO["attachment_sha256"]
 TITLE = ("公告暫予支付含concizumab成分藥品Alhemo solution for injection in pre-filled pen 15mg/1.5mL、60mg/1.5mL、"
@@ -192,6 +193,24 @@ def test_the_caption_is_third_person_text_from_the_record_with_the_official_url_
     assert "藥品給付規定異動 5 項（新增 1、修訂 4）：" in caption and "本公告另有 1 個表格未逐字比對，見公告原文。" in caption
     assert caption.splitlines()[-2:] == [f"官方公告：{NOTICE['official_url']}", "以健保署公告為準。"]
     assert caption.endswith("\n") and not any(word in caption for word in ("我", "—", "不是"))
+
+
+def test_a_notice_with_a_nested_product_list_counts_its_rows_and_says_what_they_are():
+    stored = comparison_from_table(read_table(statin_notice())) | {"generator_version": "test/1"}
+    cards = pg_render.card_set(NOTICE | {"source_artifact_sha256": stored["source_artifact_sha256"]}, stored)
+    (doc,) = cards.docs
+    # the list rows are lines of the clause: two edited paragraphs and the three products the new list lacks
+    assert (doc.blocks[0].adds, doc.blocks[0].dels) == (2, 5)
+    assert cards.stat_rows == [{"id": "9.9", "label": "測試降血脂表", "adds": 2, "dels": 5}]
+    assert doc.notes == []  # both lists are compared: no table is left to the 「未逐字比對」 note
+    assert pg_render.LIST_FOOT in cards.cover_foot and pg_render.LIST_FOOT in cards.index_meta["foot"]
+    assert pg_render.LIST_FOOT in cards.caption.splitlines()
+    assert "- 9.9 測試降血脂表（修訂 +2 -5）" in cards.caption and "未逐字比對" not in cards.caption
+    assert not any(word in cards.caption for word in ("我", "—", "不是"))
+    # confusable negative: a notice without list rows gets none of these lines
+    plain = pg_render.card_set(NOTICE, comparison())
+    assert pg_render.LIST_FOOT not in [*plain.cover_foot, *plain.index_meta["foot"], *plain.caption.splitlines()]
+    assert pg_render.has_list_rows(stored["blocks"]) and not pg_render.has_list_rows(comparison()["blocks"])
 
 
 def test_a_comparison_without_a_block_is_refused():

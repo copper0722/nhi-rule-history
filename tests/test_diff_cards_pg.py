@@ -46,6 +46,16 @@ from tests.test_announced_notice import (
     _document,
     _odt,
 )
+from tests.test_diff_cards import (
+    CODE_NAME,
+    NEW_OWN,
+    OLD_OWN,
+    clause_cell,
+    comparison_odt,
+    list_table,
+    listed,
+    statin_notice,
+)
 from tools.build_announced_notice_fixture import fixture_odt
 from tools.diff_cards import pg_store
 from tools.diff_cards.build import main
@@ -620,6 +630,25 @@ class SerialisationTest(unittest.TestCase):
                 table["extra_comparisons"][0]["rows"] = [none_row]
                 self.assertEqual(pg_store.comparison_from_table(table)["blocks"][1]["block_kind"], "attachment")
 
+    def test_a_nested_product_list_is_stored_as_paragraphs_of_its_clause(self) -> None:
+        comparison = pg_store.comparison_from_table(read_table(statin_notice()))
+        self.assertEqual(comparison["extra_table_count"], 0)  # both lists are compared, none is left over
+        (block,) = comparison["blocks"]
+        pg_store.check_replay(block)
+        self.assertEqual((block["clause_id"], block["clause_codes"], block["adds"], block["dels"]),
+                         ("9.9", ["9.9"], 2, 5))  # the list rows are no clause heading: they add no code
+        self.assertEqual((block["hunk_old"], block["hunk_new"]), ("第1～17段", "第1～14段"))
+        self.assertEqual((len(block["old_paragraphs"]), len(block["new_paragraphs"])), (17, 14))
+        # the cell's own paragraphs lead the column in their order, the list rows follow
+        self.assertEqual(contiguous_run(NEW_OWN, block["new_paragraphs"]), 0)
+        self.assertEqual(contiguous_run(OLD_OWN, block["old_paragraphs"]), 0)
+        self.assertTrue(all(p.startswith("表列品項 ") for p in block["new_paragraphs"][2:]))
+        # the stored rows are the diff of those paragraphs: the three missing products and nothing for spacing
+        self.assertEqual(sum(row["kind"] == "del" for row in block["rows"]), 5)
+        self.assertEqual(sum(row["kind"] == "add" for row in block["rows"]), 2)
+        # the comparison of an ODT without lists is what the generator stored before: the version moved with this one
+        self.assertNotEqual(pg_store.GENERATOR_VERSION, "nhi-rule-history/diff-cards-pg/1.0.0")
+
     def test_segments(self) -> None:
         self.assertEqual(pg_store.segments("abcdef", []), [{"text": "abcdef", "mark": False}])
         self.assertEqual(pg_store.segments("abcdef", [(0, 2), (4, 6)]), [
@@ -747,6 +776,26 @@ class SelectionTest(unittest.TestCase):
                 attachment, payload = pg_store.comparison_attachment(bundle)
                 self.assertEqual(attachment.sha256, parse_notice(bundle).attachment.sha256)
                 self.assertEqual(sha(payload), attachment.sha256)
+
+    def test_a_clause_with_a_nested_list_is_held_back_by_the_overlay_and_its_sibling_still_matches_the_card(self) -> None:
+        # one row, two clauses; the list belongs to the second one, so the overlay holds that clause back
+        new = clause_cell(["9.9.Fixture：(115/12/1)", "限用於甲。", "9.9.1.Nested：(115/12/1)", "但下表所列項目不適用。"],
+                          list_table(CODE_NAME, [("AC00000001", "Alfa tablets"), ("AC00000002", "Beta tablets")]))
+        old = clause_cell(["9.9.Fixture：", "限用於乙。", "9.9.1.Nested：", "但下表所列項目不適用。"],
+                          list_table(CODE_NAME, [("AC00000001", "Alfa tablets"), ("AC00000003", "Gamma tablets")]))
+        payload = comparison_odt((new, old))
+        notice = parse_notice(self.bundle("1150000020", [(payload, ODT_MEDIA_TYPE)]))
+        (block,) = pg_store.comparison_from_table(read_table(payload))["blocks"]
+        self.assertEqual(block["clause_codes"], ["9.9", "9.9.1"])
+        self.assertEqual(block["new_paragraphs"][-2:], [listed("", "AC00000001", "Alfa tablets"),
+                                                         listed("", "AC00000002", "Beta tablets")])
+        held = {clause.clause_code: clause.blocked_reason for clause in notice.clauses}
+        self.assertEqual(held, {"9.9": None, "9.9.1": "nested_table"})
+        new_keys = [key(p) for p in block["new_paragraphs"]]
+        for clause in notice.clauses:
+            if clause.blocked_reason is None:  # a served patch is a contiguous run of the card's revised column
+                self.assertEqual(contiguous_run([key(p) for p in clause.patch_text.split("\n\n")], new_keys), 0)
+        self.assertEqual((block["adds"], block["dels"]), (2 + 1 + 1, 2 + 1 + 1))  # 9.9 and 9.9.1 edited, AC..2 / AC..3
 
     def test_other_attachments_are_passed_over_like_the_overlay_does(self) -> None:
         plain = _odt(_document("<text:p>附件一</text:p>"))
