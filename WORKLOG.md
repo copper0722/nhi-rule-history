@@ -2306,3 +2306,5 @@
   proof and cross-projection verification command.
 - Scope remained bounded. No claim was made that all historical NHI clauses are
   reconstructed; the PASS applies to the 2.6.1 v25 canary and method.
+
+- 2026-10-30 (card #3686): diff cards fold nested 「下表所列項目」 product lists into their comparison cell (表列品項 rows); PG generator_version nhi-rule-history/diff-cards-pg/1.1.0; committed publications byte-identical; 1150671962 now 15 cards (its lists are new, all + rows), no cap.
