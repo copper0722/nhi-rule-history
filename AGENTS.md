@@ -36,13 +36,14 @@ project state, gap tracking, and acceptance evidence.
 
 At the start of every project turn:
 
-1. Read `project.yaml`, `STATUS.md`, `WORKLOG.md`, and the newest relevant
-   evidence file.
+1. Read `project.yaml`, `STATUS.md`, and the newest relevant evidence file. The
+   operator work log is kept outside this public repository by the maintainer.
 2. Verify the real database or release surface before changing a gate.
-3. Update `project.yaml`, `STATUS.md`, and `WORKLOG.md` together whenever a gate
-   changes.
+3. Update `project.yaml` and `STATUS.md` together whenever a gate changes.
 4. Keep public files free of credentials, private hostnames, private paths,
-   private conversation URLs, and private service identifiers.
+   private conversation URLs, and private service identifiers. Name machines
+   and internal services by role (`db-host`, `worker-host`, `primary-host`,
+   `clinic-host`, `canonical-db`, `internal-api.invalid`).
 
 ## Hard truth rules
 

@@ -1,7 +1,7 @@
 {
   "schema": "nhi-rule-history/clause-normalization-two-transaction-drill/v1",
   "observed_at": "2026-07-29",
-  "api_url": "http://hmj:8710/api/drugs/reimbursement-rules/announced?clause=2.6.1",
+  "api_url": "http://internal-api.invalid/api/drugs/reimbursement-rules/announced?clause=2.6.1",
   "normalization_run_id": "16d5abd5-a8aa-5d35-8a4d-3e3edabb7598",
   "normalization_sealed_fingerprint": "6607e914922f4d31a08d539562ce4bc6cc66ff8674d53209035bb3bb5028ae3a",
   "diff_run_id": "cc4acbaf-559d-5148-9773-f5f023e36561",

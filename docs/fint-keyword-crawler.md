@@ -51,9 +51,9 @@ discrepancy。關鍵字不是人工維護的一串熱門藥名，而是由 Postg
 目前生成方式：
 
 ```bash
-ssh hmj \
+ssh db-host \
   "PGOPTIONS='-c default_transaction_read_only=on' \
-   psql -d vault_main -X -qAt -F '\t' -c \
+   psql -d canonical-db -X -qAt -F '\t' -c \
    \"SELECT DISTINCT designation_text,
        replace(replace(raw_text, E'\\n', ' '), E'\\t', ' ')
      FROM tw_drug_history_structural_stage.occurrence_candidate

@@ -2,7 +2,7 @@
   "schema": "nhi-rule-history/invalid-date-candidate-adjudication/v1",
   "observed_at": "2026-07-27T12:01:17Z",
   "source": {
-    "postgresql": "hmj/vault_main",
+    "postgresql": "db-host/canonical-db",
     "transaction": "read_only",
     "annotation_stage_receipt": "docs/audits/2026-07-27-legacy-date-annotation-stage-receipt.json",
     "annotation_stage_receipt_sha256": "156e784f4af4603150b323a145709f8e6828a4e61d955ca575305762d89be12f"

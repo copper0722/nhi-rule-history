@@ -5,7 +5,7 @@
   "panel_api": {
     "notices_contract": "nhi-reimbursement-rules/notices/v1",
     "canonical_scope": "official_rss_drug_reimbursement_rule_notices",
-    "endpoint": "http://hmj:8710/api/drugs/reimbursement-rules/notices",
+    "endpoint": "http://internal-api.invalid/api/drugs/reimbursement-rules/notices",
     "deployed_commit": "ffcfad6b2f6f",
     "test_result": {
       "passed": 152,
@@ -69,14 +69,14 @@
       "id": 260,
       "task_name": "nhi_rule_history_continuous_poll_acquire",
       "cadence_minutes": 15,
-      "target_host": "hm4",
+      "target_host": "worker-host",
       "auto_promotion_enabled": false
     },
     "subscriber_projection_task": {
       "id": 276,
       "task_name": "nhi_rule_history_subscriber_projection_sync",
       "cadence_minutes": 15,
-      "target_host": "hm4",
+      "target_host": "worker-host",
       "depends_on_task": "nhi_rule_history_continuous_poll_acquire",
       "projection_fingerprint": "6f18ae2c97a8ac2d95ba443e17fdb2807e75afd16fa1edf4fb3fe0fc3c39e326",
       "first_runner_result": "up_to_date",

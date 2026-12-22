@@ -38,7 +38,7 @@ Disposable PostgreSQL evidence already obtained:
 - rollback removed the projection schema cleanly.
 
 Audit for SQL/loader safety and semantic integrity before applying to
-`hmj/vault_main`. In particular check placeholder/column order, source FKs,
+`db-host/canonical-db`. In particular check placeholder/column order, source FKs,
 load/seal/activate transaction boundaries, idempotency, trigger coverage,
 fingerprint verification, active-run selection, and whether the inventory
 formula is represented without overclaiming.

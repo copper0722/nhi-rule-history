@@ -1,7 +1,7 @@
 {
   "schema": "nhi-rule-history/clause-normalization-mutation-matrix/v1",
   "observed_at": "2026-07-29",
-  "database": "hmj/vault_main",
+  "database": "db-host/canonical-db",
   "normalization_run_id": "16d5abd5-a8aa-5d35-8a4d-3e3edabb7598",
   "diff_run_id": "cc4acbaf-559d-5148-9773-f5f023e36561",
   "transaction_policy": "each probe used an independent savepoint and the outer session was rolled back",

@@ -2,7 +2,7 @@
   "schema": "nhi-rule-history/terminology-api-compatibility-golden/v1",
   "verified_at": "2026-07-29T16:55:00+08:00",
   "live_api": {
-    "base_url": "http://hmj:8710",
+    "base_url": "http://internal-api.invalid",
     "deployed_source_commit": "e44506b34ade53340eb738ac66e5536e30ca4cfe",
     "healthz_commit": "e44506b34ade",
     "endpoint": "/api/drugs/reimbursement-rules/enrichments",

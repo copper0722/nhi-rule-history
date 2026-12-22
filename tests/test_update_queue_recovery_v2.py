@@ -72,7 +72,7 @@ class RecoveryMigrationStaticTests(unittest.TestCase):
         self.assertIn("recovery_route_attempt", sql)
         self.assertNotRegex(sql, r"\bUPDATE\s+.*work_item_transition")
         self.assertNotRegex(sql, r"\bDELETE\s+FROM\b")
-        self.assertNotRegex(sql, r"\b(?:hmj|hm4|cm1)\b")
+        self.assertNotRegex(sql, r"(?i)(?:://[a-z][a-z0-9-]*(?::\d+)?(?=[/'\"\s]|$)|\bhost(?:addr)?\s*=|\bssh\s+[a-z])")
         self.assertNotRegex(sql, r"\btw_drug\.")
 
     def test_authorization_binds_every_material_recovery_input(self) -> None:

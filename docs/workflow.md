@@ -578,19 +578,19 @@ official chapter ODTs
 
 同一個 active sealed projection 的發布邊界如下：
 
-1. `copper-panel`／`hmj:8710` 是內部唯讀 API provider，提供 latest
+1. `read-api`／`internal-api.invalid` 是內部唯讀 API provider，提供 latest
    list/search、單條 detail、history inventory 與 reviewed enrichment。
 2. 付費站在 build 時讀取 typed contracts，產生受訂閱 gateway 保護的
-   same-origin JSON 與 reader；不讓瀏覽器直接連 tailnet API。
-3. `boan-emr` 只讀 latest contract，不把歷史重建、agent summary 或私有
-   ICD-11 內容帶入臨床端。瀏覽器只呼叫 BOA same-origin proxy；BOA
+   same-origin JSON 與 reader；不讓瀏覽器直接連 private-network API。
+3. `clinic-app` 只讀 latest contract，不把歷史重建、agent summary 或私有
+   ICD-11 內容帶入臨床端。瀏覽器只呼叫 clinic-host same-origin proxy；clinic-host
    server-side client 驗證 exact v1 contract、sealed state、run ID 與
    output fingerprint，同一藥品卡不得混用兩個 publication receipts。
    本地 `tw_drug` 只提供藥品到條文號的連結；upstream 404 不復活舊條文，
    upstream failure 才可顯示明確標示 `latest_only=false` 的舊鏡像。
-   2026-07-29 已從 BOA 實機通過 status、list、detail 與 formulary
+   2026-07-29 已從 clinic-host 實機通過 status、list、detail 與 formulary
    projection，收據見
-   [`2026-07-29-boan-emr-latest-consumer-live-verification.json`](audits/2026-07-29-boan-emr-latest-consumer-live-verification.json)。
+   [`2026-07-29-clinic-app-latest-consumer-live-verification.json`](audits/2026-07-29-clinic-app-latest-consumer-live-verification.json)。
 4. GitHub 保存可重現 workflow、schema、程式、公開稽核收據及可攜
    JSON／SQLite release。它不是付費 reader 的 production host。
 

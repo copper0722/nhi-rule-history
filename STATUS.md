@@ -293,7 +293,7 @@
 - 專頁順序改為「病人風險 → LDL-C → 健保碼分流 → 對應給付軌與追蹤
   → 結構變更總覽」。通用完整條文與左右 exact diff 收合；頁尾另附公告
   附件逐字文字與完整合成條文逐字文字。
-- Copper Panel commit `9e9c8da8477e` 已在 hmj 通過 doctor 並由正式 API
+- read-API service commit `9e9c8da8477e` 已在 db-host 通過 doctor 並由正式 API
   回傳 source-bound profile；付費站 commit `6402e0ce6aa0` 已部署為
   production `b45212b3-6672-4fc0-a805-2d231133f01d`。正式登入頁顯示
   「最新條文 2026.09.01」與「先定位病人風險，再確認藥品適用表別」；390px
@@ -327,15 +327,15 @@
 ## 已完成
 
 - 現行條文已從同一個 sealed PG publication 投影到三個可用面：
-  `hmj:8710` 提供 latest list/search、單條 detail、history inventory 與
+  `internal-api.invalid` 提供 latest list/search、單條 detail、history inventory 與
   reviewed enrichment API，另提供只含正式健保署 RSS 給付公告的
   `notices/v1` contract；付費站
   `https://s.copper0722.com/member/tools/nhi-rules/` 已上線，頁面與
-  same-origin JSON 均經既有訂閱 gateway 保護；BOA／boan-emr 已經由
+  same-origin JSON 均經既有訂閱 gateway 保護；診所端服務 已經由
   既有跳板與 private network 完成 latest-only server-side consumer，
   live status、CAPD search、0.4 detail 與一張含三條現行給付規定的院內
   藥品卡均通過，且共用同一 sealed publication receipt。瀏覽器不直連
-  `hmj`；本地 `tw_drug` 只負責藥品到條文號的連結與明示的可用性降級，
+  `db-host`；本地 `tw_drug` 只負責藥品到條文號的連結與明示的可用性降級，
   不冒充現行正典。GitHub 的定位是公開方法學、schema、crawler、
   exporter、稽核收據與可攜 JSON／SQLite release，不是付費內容的
   production static site。
@@ -362,7 +362,7 @@
   underflow。v18 migration/loader 已通過 disposable forward、
   639-row active view、idempotent replay、sealed mutation rejection 與
   rollback；兩輪 Fable 均為 `ACCEPT_FOR_LIVE_STAGE`。v16 authority
-  policy 與 v18 projection 已套入 `hmj/vault_main`，active sealed run 為
+  policy 與 v18 projection 已套入 `db-host/canonical-db`，active sealed run 為
   `a707d13a-0b06-5dfe-96b7-6d107ab8793f`；live replay、active view、
   15 個 trigger rows、封存後 UPDATE、直插 sealed run、loading activation
   rejection 均已核對。
@@ -416,7 +416,7 @@
   停止，partial raw 保留但不得 sealed。關鍵字 queries 改作 discrepancy
   與更新補漏。
 - append-only FINT PG schema 與 loader 已經 Fable 獨立複審接受並套用至
-  `hmj/vault_main`：正式文號分組、query 命中、
+  `db-host/canonical-db`：正式文號分組、query 命中、
   RowNo occurrence、詳情全文 snapshot、附件 declaration、附件 bytes
   snapshot 分離；disposable PostgreSQL 已通過 forward reapply／空庫
   rollback、完整 crawler projection load、逐 query 1..N、兩次同 seed
@@ -498,7 +498,7 @@
   192 candidate、430 blocked；0 offset mismatch、0 admitted overlap。
   sealed run `8d5b7f1d-01cf-5af6-932b-8bb2378f35ff` 已啟用，exact replay
   回傳既有 run，封存後 parent／child／activation mutation 均遭拒絕。
-- `copper-panel` 已以
+- `read-api` 已以
   `nhi-reimbursement-rules/terminology-occurrences/v1` 輸出精確 occurrence
   segments；付費站 fail-closed 驗證 run／publication／seed fingerprint
   後才建置。0.4 的糖尿病、insulin、GLP-1、CAPD 等正文只顯示名稱，code
@@ -651,8 +651,8 @@
 - stage-only continuous updater 曾在真實 PostgreSQL 排程通過 scheduled
   poll 與 proposal fires；現行 deterministic poll 已固定為 task 260、
   每 15 分鐘執行。來源 bundle／corpus bundle會保留公告明列的
-  全部附件，包括多 PDF、ODS 與 ODT；兩則真實工作均驗到 cm1 Claude
-  failure／timeout 後只啟動一次 hm4 Codex fallback，並安全停在
+  全部附件，包括多 PDF、ODS 與 ODT；兩則真實工作均驗到 primary-host Claude
+  failure／timeout 後只啟動一次 worker-host Codex fallback，並安全停在
   `staged_needs_review`。`AUTO_PROMOTION_ENABLED=false`，尚未寫 canonical
   history。proposal dispatch 現已停用，不再呼叫 Claude。付費站另由
   task 276 依四個 read-only projection 的內容 fingerprint 判斷是否部署；
@@ -897,7 +897,7 @@ PG 作 audit evidence，標記為 `superseded_by_methodology`，不作 release i
   unknown 會阻擋降級；未知品項 fail closed。PG reference evaluator 與
   browser evaluator 的 golden cases 相同，表二 canary `AC46402100`
   正確轉往表二。
-- `copper-panel` commit `914d56e` 已部署，
+- `read-api` commit `914d56e` 已部署，
   `/api/drugs/reimbursement-rules/announced?clause=2.6.1` live 回傳一個
   patch、337 components、609 products、116 Table-2 products；
   `/healthz.commit=914d56e59ca3`。
@@ -985,7 +985,7 @@ PG 作 audit evidence，標記為 `superseded_by_methodology`，不作 release i
   `nhi-reimbursement-rules/render-plan/v1` 與
   `nhi-reimbursement-rules/adjacent-version-diff/v1`。付費前端不再自行
   regex 標記或計算 diff；來源 block identity、順序與重組後文字任一不符
-  都 fail closed。`copper-panel` live commit =
+  都 fail closed。`read-api` live commit =
   `d884e092bd0e`，正式自檢通過。
 - 付費站 `2.6.1` 現以「最新條文 2026.09.01」呈現，未生效警示置於標題
   下方；上一版 2019.02.01、歷史 diff、116 項逐碼表皆預設收合。桌面與
@@ -1029,7 +1029,7 @@ PG 作 audit evidence，標記為 `superseded_by_methodology`，不作 release i
   committed deactivate 讓 fresh API 實際回傳 503，再以另一筆 committed
   reactivate 恢復同一 sealed runs；前後 API bytes SHA-256 均為
   `f14b6e32bb32e887e1fb19c00c7eb678f4f373342ab37fe62a4af585ff69f104`。
-- 全部 Python 測試 495 項通過 488、跳過 7；無失敗。Copper Panel 已以
+- 全部 Python 測試 495 項通過 488、跳過 7；無失敗。read-API service 已以
   v2 document／exact-diff contract 讀取正式 active views。付費站投影與
   live reader 驗證完成後，將同一批實際收據交 GPT Pro 第二輪裁決。
 - 同一 active runs 已輸出 20 個 canonical JSONL relations、2,238 筆

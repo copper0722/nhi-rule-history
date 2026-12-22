@@ -14,7 +14,7 @@
 - State at prompt and response:
   - `nhi-rule-history` base:
     `7a352e9c1fb6abc625d0a7283d7ea715c0fe2a84`
-  - `copper-panel` base:
+  - `read-api` base:
     `d884e092bd0e8c694fa5947b3e3ecc5400d4b281`
   - `personal-website-s` base:
     `a2ff58d3726399fbb8b2fc2a38ad50f12645b8d2`

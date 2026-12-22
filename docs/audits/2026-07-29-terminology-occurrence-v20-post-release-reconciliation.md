@@ -27,7 +27,7 @@ The following artifacts close those gates:
   binds the live API response to the active run/fingerprints and records the
   unchanged 82-row legacy semantic-tag projection, 1,294 admitted-only public
   occurrences, zero candidate/blocked exposure, and zero forbidden ICD keys.
-- `copper-panel` commit `9dc4095f3897a0b9e087b9582063b4a48b02cd66`
+- `read-api` commit `9dc4095f3897a0b9e087b9582063b4a48b02cd66`
   strengthens the 153-test release gate with exact legacy payload, admitted-view,
   run/fingerprint and privacy assertions.
 

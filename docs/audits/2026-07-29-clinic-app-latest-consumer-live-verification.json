@@ -1,7 +1,7 @@
 {
-  "schema": "nhi-rule-history/boan-emr-latest-consumer-live-verification/v1",
+  "schema": "nhi-rule-history/clinic-app-latest-consumer-live-verification/v1",
   "verified_at": "2026-07-29T09:44:00+08:00",
-  "consumer": "boan-emr",
+  "consumer": "clinic-app",
   "network_boundary": {
     "mode": "private_server_side",
     "public_ingress_created": false,
@@ -9,7 +9,7 @@
     "private_addresses_disclosed": false
   },
   "deployment": {
-    "pull_request": "https://github.com/Bo-An-Clinic/boan-emr/pull/7",
+    "pull_request": "private-repository-pull-request",
     "merged_commit": "e53044b8bdce655adfb6cb7e49d7c1f931100471",
     "process_state": "online",
     "process_environment_persisted": true

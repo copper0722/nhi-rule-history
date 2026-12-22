@@ -61,15 +61,6 @@ def _resolve_real_history() -> Path | None:
     env = os.environ.get("NHI_RULE_HISTORY_DIR")
     if env:
         candidates.append(Path(env))
-    # Sibling main checkout layout (worktree is a temp clone of _admin-private).
-    candidates.append(
-        Path.home()
-        / "repos"
-        / "_admin-private"
-        / ".data"
-        / "nhi-drug-payment-rules"
-        / "history"
-    )
     for c in candidates:
         if c.is_dir():
             return c

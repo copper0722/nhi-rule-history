@@ -43,8 +43,8 @@
     }
   },
   "postgresql": {
-    "host": "hmj",
-    "database": "vault_main",
+    "host": "db-host",
+    "database": "canonical-db",
     "schema": "nhi_rule_history_edition",
     "migration": "2026-07-28_nhi_rule_history_fint_keyword_crawl_v17.sql",
     "run_id": "2fa58923-9a91-8c8a-9a8f-a4ee0010845d",

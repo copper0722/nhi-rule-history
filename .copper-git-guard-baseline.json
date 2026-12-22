@@ -49,6 +49,14 @@
       "reason": "Reviewed 2026-10-19 (card 3211): a SHA-256 fingerprint of a resource key set recorded as release evidence in project.yaml, not a credential; flagged by gitleaks 8.30.1 generic-api-key because the key name contains 'key'.",
       "card": 3211,
       "added": "2026-10-19"
+    },
+    {
+      "path": "docs/audits/2026-07-30-clause-reader-profile-v26-live-verification.json",
+      "rule_id": "generic-api-key",
+      "value_sha256": "94d4b8a4b68c72570eba74c35608142975003446c640a3be59edc0ad16de0519",
+      "reason": "False positive: a public commit id or content checksum recorded in this file (line 22), not a credential.",
+      "card": 6488,
+      "added": "2026-12-23"
     }
   ]
 }

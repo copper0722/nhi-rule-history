@@ -18,9 +18,9 @@ Copper retains release authority.
   `207dde0b40e9ed0238b6b40746f2450d98205f6d39d5e167ec2b41c9ec8f9e44`.
 - Repositories and release commits:
   - `nhi-rule-history`: `be81839`
-  - `copper-panel`: `914d56e`
+  - `read-api`: `914d56e`
   - `personal-website-s`: `daacfdb`
-  - scheduler controller: `_admin-private` `9432c8ce`
+  - scheduler controller: `private-ops-repo` `9432c8ce`
 - Production Pages deployment:
   `cb91c1ba-ee45-402e-a0e9-c3601a0af4e0`.
 
@@ -78,11 +78,11 @@ Copper retains release authority.
   - unknown higher-risk path → `insufficient_information`.
 - Browser evaluator matches those PostgreSQL fixtures; metabolic-syndrome 2/5
   and 3/5 boundary tests pass.
-- Copper Panel route
+- read-API service route
   `/api/drugs/reimbursement-rules/announced?clause=2.6.1` returned:
   contract v1, one patch, effective 2026-09-01, lifecycle future, 337
   components, 609 products and 116 Table-2 products.
-- Copper Panel test file: 31/31 pass; deployed `/healthz.commit` equals
+- read-API service test file: 31/31 pass; deployed `/healthz.commit` equals
   `914d56e59ca3`.
 - Paid-site suite: 138/138 pass; Astro production build: 69 routes pass; final
   artifact audit passes.

@@ -8,14 +8,14 @@ precise, release-relevant reasons and the smallest required repairs.
 
 - decision basis: `nhi-clause-normalization-v25-predecision-20260729`
 - risk: R3 (canonical PostgreSQL schema + paid production reader)
-- sent from: hm4 Codex controller
+- sent from: worker-host Codex controller
 - public-data scope only: Taiwan NHI reimbursement-rule text and its source
   locators; no credentials, private ICD-11 content, PHI, or user-entered facts
 - current production remains unchanged
 - staged repo bases:
   - `nhi-rule-history`:
     `7a352e9c1fb6abc625d0a7283d7ea715c0fe2a84`
-  - `copper-panel`: `d884e092bd0e8c694fa5947b3e3ecc5400d4b281`
+  - `read-api`: `d884e092bd0e8c694fa5947b3e3ecc5400d4b281`
   - `personal-website-s`:
     `a2ff58d3726399fbb8b2fc2a38ad50f12645b8d2`
 - staged migration SHA-256:

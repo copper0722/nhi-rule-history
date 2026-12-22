@@ -42,7 +42,7 @@
     "dist_audit": "passed"
   },
   "live_api": {
-    "base_url": "http://hmj:8710",
+    "base_url": "http://internal-api.invalid",
     "deployed_commit": "9e9c8da8477e",
     "doctor": "passed",
     "reader_profile_returned": true,

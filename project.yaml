@@ -50,7 +50,7 @@ public_outputs:
 service_surfaces:
   canonical_content_store: PostgreSQL_nhi_rule_history_publication
   personal_drug_database:
-    base_url: http://hmj:8710
+    base_url: http://internal-api.invalid
     latest_endpoint: /api/drugs/reimbursement-rules/latest
     detail_endpoint: /api/drugs/reimbursement-rules/latest/{clause_code}
     history_summary_endpoint: /api/drugs/reimbursement-rules/history-summary
@@ -101,25 +101,25 @@ service_surfaces:
       live_verification_receipt: docs/audits/2026-09-14-dyslipidemia-effective-reconciliation-live-verification.json
       privacy_receipt: docs/audits/2026-07-29-subscriber-nhi-rules-browser-privacy-canary.json
     status: live_verified
-  boan_emr:
+  clinic_app:
     intended_contract: nhi-reimbursement-rules/latest/v1
-    intended_endpoint: http://hmj:8710/api/drugs/reimbursement-rules/latest
+    intended_endpoint: http://internal-api.invalid/api/drugs/reimbursement-rules/latest
     scope: latest_only
     api_provider_status: live_verified
     consumer_proxy:
       status: /api/nhi-reimbursement-rules/status
       latest: /api/nhi-reimbursement-rules/latest
       detail: /api/nhi-reimbursement-rules/latest/{clause_code}
-      formulary_projection: /api/formulary/{boan_code}
-    boa_host_consumer_probe: passed_via_existing_jump_host
+      formulary_projection: /api/formulary/{formulary_code}
+    clinic_host_consumer_probe: passed
     server_side_private_network_only: true
     browser_direct_provider_access: false
     publication_validation: exact_contract_sealed_single_receipt
     local_mirror_role: product_to_clause_linkage_and_explicit_availability_fallback_only
     fallback_visible_latest_only_false: true
     merged_commit: e53044b8bdce655adfb6cb7e49d7c1f931100471
-    pull_request: https://github.com/Bo-An-Clinic/boan-emr/pull/7
-    live_verification: docs/audits/2026-07-29-boan-emr-latest-consumer-live-verification.json
+    pull_request: private-repository-pull-request
+    live_verification: docs/audits/2026-07-29-clinic-app-latest-consumer-live-verification.json
     integration_status: live_verified
 
 announced_general_principle_code:
@@ -208,7 +208,7 @@ continuous_update:
     task_id: 260
     task_name: nhi_rule_history_continuous_poll_acquire
     cadence_minutes: 15
-    target_host: hm4
+    target_host: worker-host
     official_feed: https://www.nhi.gov.tw/ch/rss-3258-1.xml
     auto_promotion_enabled: false
     last_verified_status: done
@@ -217,7 +217,7 @@ continuous_update:
     task_name: nhi_rule_history_subscriber_projection_sync
     cadence_minutes: 15
     depends_on_task: nhi_rule_history_continuous_poll_acquire
-    target_host: hm4
+    target_host: worker-host
     trigger: meaningful_pg_projection_fingerprint_change
     source_contract_count: 5
     projection_fingerprint: 1924342f5d3716741923fb51fbdbaae42fbace4632b0d37c1692b91b1ee4cf02

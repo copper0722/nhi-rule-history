@@ -17,7 +17,7 @@ checks and Copper owns release authority.
 - Earlier verdict: `REPAIR`
 - `nhi-rule-history` commit:
   `4569203b61aa70be4078eea31b5561f39037911d`
-- `copper-panel` commit:
+- `read-api` commit:
   `f5ffd5bef5d2`
 - paid-reader commits:
   - `eade2ee` — consume normalized expressions and exact diff;

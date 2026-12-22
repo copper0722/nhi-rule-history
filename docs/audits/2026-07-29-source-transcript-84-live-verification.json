@@ -1,7 +1,7 @@
 {
   "schema": "nhi-rule-history/source-transcript-live-verification/v1",
   "verified_at": "2026-07-29",
-  "database": "hmj/vault_main",
+  "database": "db-host/canonical-db",
   "source": {
     "document_number": "健保醫字第84010140號",
     "source_edition_label": "84年全民健康保險藥品使用規範",

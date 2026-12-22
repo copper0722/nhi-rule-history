@@ -83,7 +83,7 @@ regression test，第二個由 production corpus coverage gate 驗證，第三�
 
 ## 2026-07-27 recurring worker canary
 
-連續更新 lane 另外用真實公告測試 cm1 Claude primary 與 hm4 Codex
+連續更新 lane 另外用真實公告測試 primary-host Claude primary 與 worker-host Codex
 failure-only fallback。結果不是比較誰「回答較好」，而是觀察各模型在同一個
 嚴格 JSON／exact-span contract 下能否穩定完成 bounded work：
 

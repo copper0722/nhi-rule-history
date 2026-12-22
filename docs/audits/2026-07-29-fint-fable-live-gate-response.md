@@ -19,10 +19,10 @@ I've completed the review of all seven files against the prior Grok findings and
 - `v17.sql:553-609` insert guard 不涵蓋 `fint_document_number_identity`(無 run_id),平時可被插入無來源身份列;載入端碰撞複查(`fint_crawl.py:483-499`)會失敗關閉,但表面可被污染。
 - `v17.sql:398` DELETE 時引用 NEW.state 以 "record new is not assigned" 例外擋下——失敗關閉但訊息不明。
 - `fint_keyword_crawler.py:105-121` 恆送 `no=""`,字號僅能作 kw 關鍵詞;若來源對 0 筆不渲染 table#dat02,`result_count()`(L230-238)將 fail-closed 而非記 0。
-- `v17.sql` 全用 CREATE TABLE IF NOT EXISTS:若 vault_main 有舊草稿殘留會沿用舊表形,套用前須確認 schema 無 fint_* 殘留。
+- `v17.sql` 全用 CREATE TABLE IF NOT EXISTS:若 canonical-db 有舊草稿殘留會沿用舊表形,套用前須確認 schema 無 fint_* 殘留。
 - `v17.sql:184` byte_size>0:空 body 成功回應不可載入(本次不受影響)。
 
-**4. 載入後最小驗證(vault_main):**
+**4. 載入後最小驗證(canonical-db):**
 ```sql
 SELECT state,issue_count,query_count,document_count,snapshot_count,
 match_count,attachment_declaration_count,attachment_count,output_sha256

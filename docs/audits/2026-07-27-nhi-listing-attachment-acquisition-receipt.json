@@ -25,7 +25,7 @@
     "text/csv": 1
   },
   "postgresql_stage": {
-    "database": "vault_main",
+    "database": "canonical-db",
     "schema": "tw_drug_history_acq_stage",
     "state": "sealed",
     "already_loaded": false,

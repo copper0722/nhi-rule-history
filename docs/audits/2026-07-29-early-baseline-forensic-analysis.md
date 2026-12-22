@@ -79,7 +79,7 @@
 
 - raw acquisition bundle：
   `external_bundle:fint-84-baseline-20260729-v2`
-- live PostgreSQL：`hmj/vault_main`
+- live PostgreSQL：`db-host/canonical-db`
 - sealed run：
   `nhi_rule_history_edition.fint_crawl_run`
   `2fa58923-9a91-8c8a-9a8f-a4ee0010845d`

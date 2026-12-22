@@ -31,7 +31,7 @@ forbidden_paths:
   - credentials
   - unrelated private repositories
 canonical_services:
-  - PostgreSQL vault_main on hmj
+  - PostgreSQL canonical-db on db-host
 canonical_write_authorized: false
 source_claim_boundary: >
   This system may prove exact coverage of a declared query frontier at a

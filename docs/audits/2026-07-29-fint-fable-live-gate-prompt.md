@@ -19,7 +19,7 @@ loaded only as append-only acquisition evidence; no clause identity, amendment
 event, OCR text, or complete-history claim will be promoted.
 
 Audit whether the repaired migration and loader are safe to apply to live
-`vault_main` for this bounded run. Concentrate on the prior Grok findings:
+`canonical-db` for this bounded run. Concentrate on the prior Grok findings:
 query `1..N` parity, repeat runs, RowNo drift, declaration-to-detail binding,
 graph/hash verification, migration reapply, rollback safety, and sealed-row
 immutability. Also check whether a zero-result title+document-number probe and

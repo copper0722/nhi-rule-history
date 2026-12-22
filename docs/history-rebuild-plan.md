@@ -2,7 +2,7 @@
 
 狀態：執行中
 Declared cut：2026-07-27
-Canonical store：PostgreSQL `vault_main`
+Canonical store：PostgreSQL `canonical-db`
 公開輸出：JSONL、SQLite、checksums；不得由舊 `tw_drug.rule_*` 反向升格
 
 ## 現在可以精確回答的分母
@@ -218,8 +218,8 @@ acquisition 可繼續，但 proposal lane 只有在
 Agent 只能提出綁定 exact source spans 的 proposal。
 
 ```text
-primary = cm1 Claude
-fallback = hm4 Codex, only once after primary timeout/failure/contract failure
+primary = primary-host Claude
+fallback = worker-host Codex, only once after primary timeout/failure/contract failure
 ```
 
 Fallback 是 availability recovery，不是第二份法律證據。每份公告可 fan-out

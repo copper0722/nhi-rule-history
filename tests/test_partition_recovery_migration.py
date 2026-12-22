@@ -401,7 +401,7 @@ class PartitionRecoveryMigrationStaticTests(unittest.TestCase):
         self.assertIn("fresh route reservation requires", forward)
         self.assertIn("p_recovery_job_id uuid", forward)
         self.assertIn("finished_route_statuses jsonb", forward)
-        self.assertNotRegex(forward, r"\b(?:hmj|hm4|cm1)\b")
+        self.assertNotRegex(forward, r"(?i)(?:://[a-z][a-z0-9-]*(?::\d+)?(?=[/'\"\s]|$)|\bhost(?:addr)?\s*=|\bssh\s+[a-z])")
         self.assertNotRegex(forward, r"\btw_drug\.")
         self.assertEqual(rollback.count("\nCOMMIT;"), 2)
         self.assertIn("dependent_objects_still_exist", rollback)
